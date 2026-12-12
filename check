@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$0")"
+export PYTHONDONTWRITEBYTECODE=1
+python3 -B -m unittest discover -s tests
+python3 -B - <<'PY'
+import os
+import subprocess
+import sys
+
+for root, dirs, files in os.walk('.', followlinks=False):
+    for name in dirs + files:
+        path = os.path.join(root, name)
+        if os.path.islink(path):
+            sys.exit('symlink: ' + path)
+        if root == '.' and name == '.git' and os.path.isdir(path):
+            dirs.remove(name)
+            continue
+        if name == '__pycache__' or name.endswith('.pyc'):
+            sys.exit('bytecode: ' + path)
+        if os.path.isfile(path):
+            with open(path, 'rb') as file:
+                data = file.read()
+            if b'\0' in data:
+                sys.exit('NUL: ' + path)
+            try:
+                data.decode('utf-8')
+            except UnicodeDecodeError:
+                sys.exit('non-UTF-8: ' + path)
+
+for module in ('dnskey_rr_check', 'dnskey_rr_check.cli'):
+    for sample, code, output in (
+        ('clean', 0, b'flags 257\nprotocol 3\nalgorithm 15 ED25519\nkey-octets 32\n'),
+        ('bad', 1, b'flags 257\nprotocol 3\nalgorithm 15 ED25519\nkey-octets 31\nerror bad-key-length\n'),
+    ):
+        result = subprocess.run([sys.executable, '-B', '-m', module, 'samples/' + sample + '-dnskey.txt'], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        if (result.returncode, result.stdout, result.stderr) != (code, output, b''):
+            sys.exit('sample mismatch: ' + module + ' ' + sample)
+PY

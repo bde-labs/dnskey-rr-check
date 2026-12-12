@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dnskey-rr-check"
+version = "0.1.0"
+description = "Check one saved DNSKEY line for flags, protocol 3, algorithm status, and public-key length."
+requires-python = ">=3.9"
+license = "MIT"
+keywords = ["dnskey", "dnssec", "dns", "base64", "algorithm", "flags", "rfc4034"]
+dependencies = []
+
+[project.scripts]
+dnskey-rr-check = "dnskey_rr_check.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/bde-labs/dnskey-rr-check"
+Repository = "https://github.com/bde-labs/dnskey-rr-check"
+Issues = "https://github.com/bde-labs/dnskey-rr-check/issues"
+
+[tool.setuptools]
+packages = ["dnskey_rr_check"]
